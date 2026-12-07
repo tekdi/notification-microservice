@@ -21,6 +21,8 @@ export interface WhatsappTemplateMessage {
 export class WhatsappViaGupshupAdapter {
   private readonly apiUrl: string;
   private readonly appName?: string;
+ /** QA/testing only: put the template params (which hold the OTP) in the log body. Must stay off in production. */
+  private readonly logParams: boolean;
 
   constructor(
     @Inject(forwardRef(() => NotificationService))
@@ -29,6 +31,7 @@ export class WhatsappViaGupshupAdapter {
   ) {
     this.apiUrl = this.configService.get('GUPSHUP_API_URL', 'https://api.gupshup.io/wa/api/v1');
     this.appName = this.configService.get('GUPSHUP_APP_NAME') || undefined;
+     this.logParams = String(this.configService.get('WHATSAPP_LOG_PARAMS', 'false')).toLowerCase() === 'true';
   }
 
   /** Returns { status: 200, ... } on success or { status: 4xx/5xx, recipient, error } */
@@ -42,7 +45,10 @@ export class WhatsappViaGupshupAdapter {
     log.action = 'send-raw-whatsapp-gupshup';
     log.type = 'whatsapp';
     log.subject = null;
-    log.body = `Template: ${message.templateId}`; // never the params: they hold the OTP
+     // The params hold the OTP, so they are logged only when WHATSAPP_LOG_PARAMS=true (QA testing), never by default
+    log.body = this.logParams
+      ? `Template: ${message.templateId} Params: ${JSON.stringify(message.templateParams || [])}`.slice(0, 255)
+      : `Template: ${message.templateId}`;
     log.recipient = destination;
 
     try {
