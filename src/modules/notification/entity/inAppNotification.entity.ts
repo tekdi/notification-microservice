@@ -16,7 +16,7 @@ export class InAppNotification {
     }
   }
 
-  @Column({ name: 'user_id', type: 'uuid' })
+  @Column({ name: 'user_id', type: 'varchar', length: 255 })
   userId: string;
 
   @Column({ name: 'tenant_code', type: 'varchar', length: 255, nullable: true })

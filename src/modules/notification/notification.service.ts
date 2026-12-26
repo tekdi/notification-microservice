@@ -26,6 +26,8 @@ import {
 } from "src/common/utils/constant.util";
 import { LoggerUtil } from "src/common/logger/LoggerUtil";
 
+import { applyEmailLayout } from './email-layout';
+
 @Injectable()
 export class NotificationService {
   // private readonly fcm: FCM;
@@ -236,6 +238,16 @@ export class NotificationService {
       image = notification_details[0]?.image;
       link = notification_details[0]?.link;
 
+      // Before placeholders are filled, so a header or footer can use them too (e.g. {portalUrl})
+      if (type === "email") {
+        bodyText = await applyEmailLayout(
+          bodyText,
+          notificationDto.tenant_code,
+          this.notificationActions,
+          this.notificationActionTemplates
+        );
+      }
+
       // Ensure replacements are in the correct format
       if (typeof replacements !== "object" || replacements === null) {
         replacements = {};
@@ -267,6 +279,8 @@ export class NotificationService {
           image: image || null,
           link: link || null,
           replacements: replacements,
+          tenant_code: notificationDto.tenant_code,
+          org_code: notificationDto.org_code,
         };
         
         // Add CC and BCC for email channel if provided
@@ -380,7 +394,12 @@ export class NotificationService {
   async handleNotification(notification, message: any, retryCount = 3) {
     try {
       const adapter = this.adapterFactory.getAdapter(notification.channel);
-      await adapter.sendNotification([notification]);
+      const results = await adapter.sendNotification([notification]);
+      // Adapters report a failed delivery in their result instead of throwing
+      const failed = (results || []).find((r) => r.status !== 200);
+      if (failed) {
+        throw new Error(failed.error || `${notification.channel} delivery failed`);
+      }
       const updateQueueDTO = {
         status: true,
         retries: 3 - retryCount,
@@ -391,6 +410,10 @@ export class NotificationService {
         updateQueueDTO
       );
     } catch (error) {
+      LoggerUtil.error(
+        `Queued ${notification.channel} notification ${notification.id} failed, ${retryCount} retries left`,
+        error?.message
+      );
       if (retryCount > 0) {
         setTimeout(async () => {
           await this.handleNotification(notification, message, retryCount - 1);
@@ -711,10 +734,9 @@ export class NotificationService {
       
         if (result.status === 'fulfilled') {
           const notifications = (result.value || []).flat();
-          console.log(result.value,"Shubham");
           notifications.forEach(notification => {
             const status = notification.status;
-            
+
             if (status === 200) {
               serverResponses[channel].data.push(notification);
             } else {

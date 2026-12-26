@@ -1,10 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsUUID, IsString, IsOptional, IsEnum, IsInt, Min, IsBoolean, ValidateIf, IsObject, registerDecorator, ValidationArguments, ValidationOptions } from 'class-validator';
+import { IsUUID, IsString, IsNotEmpty, IsOptional, IsEnum, IsInt, Min, IsBoolean, ValidateIf, IsObject, registerDecorator, ValidationArguments, ValidationOptions } from 'class-validator';
 import { Type } from 'class-transformer';
 
 export class CreateInAppNotificationDto {
-  @ApiProperty({ description: 'User id (UUID)' })
-  @IsUUID()
+  @ApiProperty({ description: 'User id' })
+  @IsString()
+  @IsNotEmpty()
   userId: string;
 
   @ApiPropertyOptional({ description: 'Action context (used when resolving template by action). Optional when key is globally unique.' })
@@ -89,8 +90,9 @@ export function IsAtLeastOne(relatedPropertyName: string, validationOptions?: Va
 }
 
 export class ListInAppNotificationsQueryDto {
-  @ApiProperty({ description: 'User id (UUID)' })
-  @IsUUID()
+  @ApiProperty({ description: 'User id' })
+  @IsString()
+  @IsNotEmpty()
   userId: string;
 
   @ApiPropertyOptional({ enum: InAppStatus, default: InAppStatus.all })
@@ -131,7 +133,8 @@ export class MarkInAppReadDto {
 
   @ApiPropertyOptional({ description: 'Required if markAll=true' })
   @ValidateIf(o => o.markAll === true)
-  @IsUUID()
+  @IsString()
+  @IsNotEmpty()
   userId?: string;
 
   @ApiPropertyOptional({ description: 'Mark all unread for userId' })

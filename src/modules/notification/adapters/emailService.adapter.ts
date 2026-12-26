@@ -204,6 +204,8 @@ export class EmailAdapter implements NotificationServiceInterface {
                     ...(notificationData.bcc && Array.isArray(notificationData.bcc) && notificationData.bcc.length > 0 ? { bcc: notificationData.bcc } : {}),
                 },
             });
+            console.log("Email sent successfully:", result);
+
             if (result.status === 'success') {
                 notificationLogs.status = true;
                 await this.notificationServices.saveNotificationLogs(notificationLogs);
