@@ -77,6 +77,16 @@ export class NotificationDto {
     @IsString()
     key: string;
 
+    @ApiPropertyOptional({ description: 'Tenant the notification belongs to; stored with in-app notifications' })
+    @IsOptional()
+    @IsString()
+    tenant_code?: string;
+
+    @ApiPropertyOptional({ description: 'Organisation the notification belongs to' })
+    @IsOptional()
+    @IsString()
+    org_code?: string;
+
     // @ApiProperty({ example: ['John Doe', 'How to use UI tools'] })
     // @IsOptional()
     // @IsArray()

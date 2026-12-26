@@ -4,7 +4,6 @@ import {
     ArgumentsHost,
     HttpException,
     HttpStatus,
-    UnauthorizedException,
 } from '@nestjs/common';
 import { QueryFailedError } from 'typeorm';
 import { Response, Request } from 'express';
@@ -12,6 +11,15 @@ import APIResponse from '../utils/response';
 import { ERROR_MESSAGES } from '../utils/constant.util';
 import { LoggerUtil } from '../logger/LoggerUtil';
 import { jwtDecode } from 'jwt-decode';
+
+function callerId(request: Request): string {
+    try {
+        const decoded: any = jwtDecode(request.headers.authorization.split(' ')[1]);
+        return decoded?.sub || 'unknown';
+    } catch {
+        return 'unknown';
+    }
+}
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -24,21 +32,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         const ctx = host.switchToHttp();
         const response = ctx.getResponse<Response>();
         const request = ctx.getRequest<Request>();
-        const authHeader = request.headers.
-            authorization;
-
-        if (!authHeader?.startsWith('Bearer ')) {
-            throw new UnauthorizedException("Invalid or missing token");
-        }
-
-        const token = authHeader.split(' ')[1]; // Extract JWT token
-        const decoded: any = jwtDecode(token); // Decode token
-
-        if (!decoded?.sub) {
-            throw new UnauthorizedException("Token missing user identifier (sub)");
-        }
-
-        const userId = decoded.sub;
+        // Only used in log lines. A filter must never throw: that takes the whole process down.
+        const userId = callerId(request);
 
         const status =
             exception instanceof HttpException ? exception.getStatus() : 500;
